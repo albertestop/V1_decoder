@@ -132,10 +132,9 @@ class TAE_v1_01_4(nn.Module):
     def decode(
         self,
         z: torch.Tensor,
-        padding_mask: torch.Tensor | None = None,
     ) -> torch.Tensor:
 
-        x = self.from_latent(x)
+        x = self.from_latent(z)
 
         x = self.perceiver_decoder(x)
 
@@ -151,7 +150,7 @@ class TAE_v1_01_4(nn.Module):
         padding_mask: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         latents = self.encode(x, padding_mask=padding_mask)
-        id_logits, time_pred, rec_pred = self.decode(latents, padding_mask=padding_mask)
+        id_logits, time_pred, rec_pred = self.decode(latents)
         return id_logits, time_pred, rec_pred, latents
 
     @torch.no_grad()
