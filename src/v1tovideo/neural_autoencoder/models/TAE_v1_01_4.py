@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import torch
 from torch import nn
-import numpy as np
-
-
+from .PerceiverBlock import PerceiverBlock
 class TAE_v1_01_4(nn.Module):
     """
 
@@ -56,26 +54,13 @@ class TAE_v1_01_4(nn.Module):
             nn.Linear(3 * hidden_dim, hidden_dim),
         )
 
-        encoder_layer = nn.TransformerEncoderLayer(
-            d_model=hidden_dim,
-            nhead=nhead,
-            batch_first=True,
-            dropout=trans_dropout,
-        )
-        self.encoder = nn.TransformerEncoder(
-            encoder_layer,
-            num_layers=num_layers,
-            enable_nested_tensor=False,
-        )
-
-        self.latent_queries = nn.Parameter(
-            torch.randn(1, self.latent_num_tokens, hidden_dim) * 0.02
-        )
-        self.latent_attention = nn.MultiheadAttention(
-            embed_dim=hidden_dim,
+        self.perceiver = PerceiverBlock(
+            hidden_dim=hidden_dim,
+            num_latents=latent_num_tokens,
             num_heads=nhead,
+            num_blocks=1,
+            num_self_layers=num_layers,
             dropout=trans_dropout,
-            batch_first=True,
         )
 
         self.to_latent = nn.Sequential(
@@ -88,30 +73,13 @@ class TAE_v1_01_4(nn.Module):
             nn.Linear(hidden_dim, hidden_dim),
         )
 
-        self.readd_tokens = nn.Parameter(torch.randn(1, self.num_tokens - self.latent_num_tokens, self.latent_dim) * 0.02)
-
-        readdition_layer = nn.TransformerEncoderLayer(
-            d_model=latent_dim,
-            nhead=nhead,
-            batch_first=True,
+        self.perceiver_decoder = PerceiverBlock(
+            hidden_dim=hidden_dim,
+            num_latents=num_tokens,       # one output query per original token
+            num_heads=nhead,
+            num_blocks=1,
+            num_self_layers=num_layers,
             dropout=trans_dropout,
-        )
-        self.readd_transform = nn.TransformerEncoder(
-            readdition_layer,
-            num_layers=num_layers,
-            enable_nested_tensor=False,
-        )
-
-        decoder_layer = nn.TransformerEncoderLayer(
-            d_model=hidden_dim,
-            nhead=nhead,
-            batch_first=True,
-            dropout=trans_dropout,
-        )
-        self.decoder = nn.TransformerEncoder(
-            decoder_layer,
-            num_layers=num_layers,
-            enable_nested_tensor=False,
         )
 
         self.head_dropout = nn.Dropout(head_dropout)
@@ -155,12 +123,8 @@ class TAE_v1_01_4(nn.Module):
         x = torch.cat([id_emb, t_proj, rec_proj], dim=-1)
         x = self.fusion_proj(x)
 
-        x = self.encoder(x, src_key_padding_mask=padding_mask)
+        z = self.perceiver(x, padding_mask=padding_mask)
 
-        queries = self.latent_queries.expand(x.shape[0], -1, -1)
-        z, _ = self.latent_attention(
-            queries, x, x, key_padding_mask=padding_mask, need_weights=False
-        )
         z = self.to_latent(z)
 
         return z
@@ -171,14 +135,9 @@ class TAE_v1_01_4(nn.Module):
         padding_mask: torch.Tensor | None = None,
     ) -> torch.Tensor:
 
-        readdition_init = self.readd_tokens.expand(z.shape[0], -1, -1)
-        readdition = self.readd_transform(readdition_init)
-        x = torch.concatenate([z, readdition], axis=1)
-
         x = self.from_latent(x)
 
-        x = self.decoder(x, src_key_padding_mask=padding_mask)
-
+        x = self.perceiver_decoder(x)
 
         id_logits = self.id_head(x)         # classification over IDs
         time_pred = self.time_head(self.head_dropout(x))       # regression
