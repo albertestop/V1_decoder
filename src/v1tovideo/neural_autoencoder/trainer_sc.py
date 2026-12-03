@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import csv
 import json
 from pathlib import Path
 from typing import Any
@@ -414,6 +415,10 @@ def save_high_mae_trial_plots(
     trials using ``trial_dataset_map.json``. When ``weight_time`` is zero,
     token 1 is not part of the training objective, so its plot count is
     recorded as ``"NoI"`` (not of interest) without computing its plots.
+
+    After saving the validation examples, this also evaluates every complete
+    train and validation trial and writes ``all_trial_outliers.csv``. Each row
+    names one outlying neuron/trial/token combination.
     """
     out_dir = Path(output_dir) / "high_mae_trial_plots"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -538,8 +543,53 @@ def save_high_mae_trial_plots(
     with (out_dir / "plot_counts.txt").open("w", encoding="utf-8") as fp:
         for token_name, count in plot_counts.items():
             fp.write(f"{token_name}: {count}\n")
+
+    # Evaluate every complete experimental trial, not only validation trials.
+    # The threshold and MAE calculation match the validation plotting code above.
+    all_outliers: list[dict[str, Any]] = []
+    all_trials = [
+        ("train", trial_id, trial_inputs, trial_targets)
+        for trial_id, trial_inputs, trial_targets in train_trials
+    ] + [
+        ("validation", trial_id, trial_inputs, trial_targets)
+        for trial_id, trial_inputs, trial_targets in val_trials
+    ]
+    for split, trial_id, trial_inputs, trial_targets in all_trials:
+        trial_predictions = predict_trial(trial_inputs)
+        trial_info = dataset_map[trial_id]
+        for token_idx, mae_threshold in zip(token_idxs, mae_thresholds):
+            if token_idx == 1 and weight_time == 0:
+                continue
+            mae_by_neuron = np.mean(
+                np.abs(trial_predictions[:, :, token_idx] - trial_targets[:, :, token_idx]),
+                axis=0,
+            )
+            for neuron_idx in np.flatnonzero(mae_by_neuron > mae_threshold):
+                all_outliers.append({
+                    "split": split,
+                    "trial_map_key": trial_id,
+                    "trial_id": str(trial_info.get("trial_id", trial_id)).rstrip("/"),
+                    "trial_index": int(trial_info.get("trial_index", trial_id)),
+                    "token": int(token_idx),
+                    "threshold": float(mae_threshold),
+                    "mae": float(mae_by_neuron[neuron_idx]),
+                    "neuron_index": int(neuron_idx),
+                    "neuron_id": int(trial_targets[0, neuron_idx, 0]),
+                })
+
+    all_outliers_path = out_dir / "all_trial_outliers.csv"
+    fields = [
+        "split", "trial_map_key", "trial_id", "trial_index", "token",
+        "threshold", "mae", "neuron_index", "neuron_id",
+    ]
+    with all_outliers_path.open("w", newline="", encoding="utf-8") as fp:
+        writer = csv.DictWriter(fp, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(all_outliers)
     return {
         "outliers": plot_counts,
         "plot_counts": plot_counts,
+        "all_trial_outlier_count": len(all_outliers),
+        "all_trial_outliers_path": str(all_outliers_path),
         "output_dir": str(out_dir),
     }

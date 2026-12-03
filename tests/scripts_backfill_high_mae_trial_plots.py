@@ -53,6 +53,7 @@ def backfill_run(
     device: str | None,
     mae_threshold: float,
     data_root: Path | None,
+    remove_existing_plots: bool,
 ) -> None:
     config = parse_neural_ae_experiment_config(run_dir / "config.toml")
     if data_root is not None:
@@ -72,6 +73,10 @@ def backfill_run(
     model_config = load_model_config(run_dir)
     model_target = str(model_config["target"])
     model_kwargs = dict(model_config.get("kwargs", {}))
+    # Older saved runs used input_dim for the transformer's hidden dimension.
+    # Current model constructors use the clearer hidden_dim name.
+    if "input_dim" in model_kwargs and "hidden_dim" not in model_kwargs:
+        model_kwargs["hidden_dim"] = model_kwargs.pop("input_dim")
     model_kwargs.setdefault("num_tokens", int(getattr(dataset, "max_tokens")))
     model_kwargs.setdefault("token_dim", int(getattr(dataset, "token_dim")))
 
@@ -82,7 +87,7 @@ def backfill_run(
     model.load_state_dict(state_dict)
 
     plot_dir = run_dir / "high_mae_trial_plots"
-    if plot_dir.exists():
+    if plot_dir.exists() and remove_existing_plots:
         shutil.rmtree(plot_dir)
         LOGGER.info("Removed existing plots from %s", plot_dir)
 
@@ -112,6 +117,11 @@ def main() -> None:
     parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--data-root", type=Path, default=None, help="Local root containing saved dataset directories")
     parser.add_argument("--mae-threshold", type=float, default=0.3)
+    parser.add_argument(
+        "--keep-existing-plots",
+        action="store_true",
+        help="Keep an existing high_mae_trial_plots directory while adding the new report files.",
+    )
     args = parser.parse_args()
 
     run_dirs = []
@@ -129,7 +139,13 @@ def main() -> None:
             LOGGER.warning("Skipping %s; missing %s", run_dir.name, ", ".join(missing))
             continue
         LOGGER.info("Backfilling %s", run_dir.name)
-        backfill_run(run_dir, args.device, args.mae_threshold, args.data_root)
+        backfill_run(
+            run_dir,
+            args.device,
+            args.mae_threshold,
+            args.data_root,
+            remove_existing_plots=not args.keep_existing_plots,
+        )
 
 
 if __name__ == "__main__":
