@@ -422,10 +422,13 @@ def save_high_mae_trial_plots(
     """
     out_dir = Path(output_dir) / "high_mae_trial_plots"
     out_dir.mkdir(parents=True, exist_ok=True)
+    train_out_dir = out_dir / "train"
+    train_out_dir.mkdir(parents=True, exist_ok=True)
     for token_idx in token_idxs:
         if token_idx == 1 and weight_time == 0:
             continue
         (out_dir / f"token_{int(token_idx)}").mkdir(parents=True, exist_ok=True)
+        (train_out_dir / f"token_{int(token_idx)}").mkdir(parents=True, exist_ok=True)
 
     dev = torch.device("cpu" if device.startswith("cuda") and not torch.cuda.is_available() else device)
     model.eval().to(dev)
@@ -490,8 +493,14 @@ def save_high_mae_trial_plots(
             continue
 
         fig, ax = plt.subplots(figsize=(24, 24))
+        train_target_handle = None
         for neuron_idx in range(np.random.randint(0, factor), train_targets.shape[2], factor):
-            ax.plot(row_positions, train_targets[:, :, neuron_idx, token_idx].T, color='greenyellow', alpha=0.2, linewidth=0.5, label='_nolegend_')
+            green_lines = ax.plot(
+                row_positions, train_targets[:, :, neuron_idx, token_idx].T,
+                color='greenyellow', alpha=0.2, linewidth=0.5, label='_nolegend_',
+            )
+            if train_target_handle is None:
+                train_target_handle = green_lines[0]
 
         for trial_id, trial_inputs, trial_targets in zip(val_trial_ids, val_inputs, val_targets):
             trial_predictions = predict_trial(trial_inputs)
@@ -517,18 +526,30 @@ def save_high_mae_trial_plots(
                 )
                 target_line, = ax.plot(
                     row_positions, trial_targets[:, neuron_idx, token_idx],
-                    color='black', alpha=1.0, linewidth=1.0, label="Validation target",
+                    color='black', alpha=1.0, linewidth=2.5, label="Validation target",
                 )
                 prediction_line, = ax.plot(
                     row_positions, trial_predictions[:, neuron_idx, token_idx],
-                    color='red', alpha=1.0, linewidth=1.0, label="Validation prediction",
+                    color='red', alpha=1.0, linewidth=2.5, label="Validation prediction",
                 )
                 ax.set_title(
-                    f"Token {token_idx}, neuron {neuron_idx}, validation trial {trial_id} (MAE={mae:.4f})"
+                    f"Token {token_idx}, neuron {neuron_idx}, validation trial {trial_id} (MAE={mae:.4f})",
+                    fontsize=24,
                 )
-                ax.set_xlabel("Row within trial")
-                ax.set_ylabel("Token value")
-                legend = ax.legend(handles=[target_line, prediction_line])
+                ax.set_xlabel("Trial Cycle", fontsize=20)
+                ax.set_ylabel(
+                    "Time" if token_idx == 1 else "Standarized Neural Deconvolved Spike",
+                    fontsize=20,
+                )
+                ax.tick_params(axis="both", labelsize=18)
+                if token_idx == 2:
+                    ax.set_ylim(top=10)
+                legend = ax.legend(
+                    handles=[train_target_handle, train_lines[0], target_line, prediction_line],
+                    labels=["Train Targets", "Validation Targets", "Validation target", "Validation prediction"],
+                    fontsize=18,
+                    loc="upper left",
+                )
                 fig.savefig(
                     out_dir / f"token_{token_idx}" / f"trial_{trial_id}_neuron_{neuron_idx}_mae_{mae:.3f}.png",
                     bbox_inches="tight",
@@ -542,6 +563,76 @@ def save_high_mae_trial_plots(
 
     with (out_dir / "plot_counts.txt").open("w", encoding="utf-8") as fp:
         for token_name, count in plot_counts.items():
+            fp.write(f"{token_name}: {count}\n")
+    train_plot_counts: dict[str, int | str] = {
+        f"token_{int(token_idx)}": "NoI" if token_idx == 1 and weight_time == 0 else 0
+        for token_idx in token_idxs
+    }
+    for token_idx, mae_threshold in zip(token_idxs, mae_thresholds):
+        if token_idx == 1 and weight_time == 0:
+            continue
+
+        train_outliers: list[tuple[str, np.ndarray, np.ndarray, int, float]] = []
+        for trial_id, trial_inputs, trial_targets in train_trials:
+            trial_predictions = predict_trial(trial_inputs)
+            mae_by_neuron = np.mean(
+                np.abs(trial_predictions[:, :, token_idx] - trial_targets[:, :, token_idx]),
+                axis=0,
+            )
+            for neuron_idx in np.flatnonzero(mae_by_neuron > mae_threshold):
+                mae = float(mae_by_neuron[neuron_idx])
+                train_plot_counts[f"token_{int(token_idx)}"] += 1
+                train_outliers.append((trial_id, trial_targets, trial_predictions, int(neuron_idx), mae))
+
+        selected_count = min(10, len(train_outliers))
+        if selected_count == 0:
+            continue
+        selected_indices = np.random.choice(len(train_outliers), size=selected_count, replace=False)
+        for selected_idx in selected_indices:
+            trial_id, trial_targets, trial_predictions, neuron_idx, mae = train_outliers[selected_idx]
+            fig, ax = plt.subplots(figsize=(24, 24))
+            green_lines = ax.plot(
+                row_positions, train_targets[:, :, neuron_idx, token_idx].T,
+                color="greenyellow", alpha=0.2, linewidth=0.5, label="_nolegend_",
+            )
+            grey_lines = ax.plot(
+                row_positions, train_targets[:, :, neuron_idx, token_idx].T,
+                color="darkgrey", alpha=0.5, linewidth=0.7, label="_nolegend_",
+            )
+            target_line, = ax.plot(
+                row_positions, trial_targets[:, neuron_idx, token_idx],
+                color="black", alpha=1.0, linewidth=2.5, label="Train target",
+            )
+            prediction_line, = ax.plot(
+                row_positions, trial_predictions[:, neuron_idx, token_idx],
+                color="red", alpha=1.0, linewidth=2.5, label="Train prediction",
+            )
+            ax.set_title(
+                f"Token {token_idx}, neuron {neuron_idx}, train trial {trial_id} (MAE={mae:.4f})",
+                fontsize=24,
+            )
+            ax.set_xlabel("Trial Cycle", fontsize=20)
+            ax.set_ylabel(
+                "Time" if token_idx == 1 else "Standarized Neural Deconvolved Spike",
+                fontsize=20,
+            )
+            ax.tick_params(axis="both", labelsize=18)
+            if token_idx == 2:
+                ax.set_ylim(top=10)
+            ax.legend(
+                handles=[green_lines[0], grey_lines[0], target_line, prediction_line],
+                labels=["Train Targets", "Validation Targets", "Train target", "Train prediction"],
+                fontsize=18,
+                loc="upper left",
+            )
+            fig.savefig(
+                train_out_dir / f"token_{token_idx}" / f"trial_{trial_id}_neuron_{neuron_idx}_mae_{mae:.3f}.png",
+                bbox_inches="tight",
+            )
+            plt.close(fig)
+
+    with (train_out_dir / "plot_counts.txt").open("w", encoding="utf-8") as fp:
+        for token_name, count in train_plot_counts.items():
             fp.write(f"{token_name}: {count}\n")
 
     # Evaluate every complete experimental trial, not only validation trials.
@@ -589,6 +680,7 @@ def save_high_mae_trial_plots(
     return {
         "outliers": plot_counts,
         "plot_counts": plot_counts,
+        "train_plot_counts": train_plot_counts,
         "all_trial_outlier_count": len(all_outliers),
         "all_trial_outliers_path": str(all_outliers_path),
         "output_dir": str(out_dir),
