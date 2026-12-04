@@ -8,14 +8,8 @@ import numpy as np
 class TAE_v1_01_6(nn.Module):
     """
 
-        Like TAE_v1 but:
-        -> neuron order is shuffled in a fixed random order
-        -> slice last n neurons
-        -> output expected in a fixed random order
-        We compress the token n.
-        We add them back by generating random parameter array,
-        transforming it with some transformer layers, and finally
-        concatenating them with the original array.
+        Like TAE_v1_01_1 but:
+        -> token slice to latent_num_tokens replaced with a linear projection
 
     """
 
