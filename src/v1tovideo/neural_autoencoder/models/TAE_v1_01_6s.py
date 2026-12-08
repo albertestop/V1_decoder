@@ -5,14 +5,12 @@ from torch import nn
 import numpy as np
 
 
-class TAE_v1_01_7(nn.Module):
+class TAE_v1_01_6s(nn.Module):
     """
 
-        Like TAE_v1_01_1 but:
-        -> token slice to latent_num_tokens replaced with two layer
-        dense projection
-        -> token addition on latent_num_tokens to num_tokens changed with
-        dense two layer projection
+        Like TAE_v1_01_6 but:
+        -> symmetric projection to get input tokens back
+            
 
     """
 
@@ -69,15 +67,11 @@ class TAE_v1_01_7(nn.Module):
             nn.Linear(hidden_dim, latent_dim),
         )
 
-        self.to_latent_token_proj = nn.Sequential(
-            nn.Linear(self.num_tokens, 2 * self.latent_num_tokens),
-            nn.GELU(),
-            nn.Linear(2 * self.latent_num_tokens, self.latent_num_tokens),
+        self.to_latent_token_proj = nn.Linear(
+            self.num_tokens, self.latent_num_tokens
         )
-        self.from_latent_token_proj = nn.Sequential(
-            nn.Linear(self.latent_num_tokens, 2 * self.latent_num_tokens),
-            nn.GELU(),
-            nn.Linear(2 * self.latent_num_tokens, self.num_tokens),
+        self.from_latent_token_proj = nn.Linear(
+            self.latent_num_tokens, self.num_tokens
         )
 
         self.from_latent = nn.Sequential(

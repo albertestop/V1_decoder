@@ -10,12 +10,16 @@ from .TAE_v1_01_2 import TAE_v1_01_2
 from .TAE_v1_01_3 import TAE_v1_01_3
 from .TAE_v1_01_4 import TAE_v1_01_4
 from .TAE_v1_01_5 import TAE_v1_01_5
+from .TAE_v1_01_5s import TAE_v1_01_5s
 from .TAE_v1_01_6 import TAE_v1_01_6
-from .TAE_v1_01_7 import TAE_v1_01_7
-from .TAE_v1_01_8 import TAE_v1_01_8
+from .TAE_v1_01_6s import TAE_v1_01_6s
 from .TAE_v1_01_9 import TAE_v1_01_9
 from .TAE_v1_01_10 import TAE_v1_01_10
+from .TAE_v1_01_10s import TAE_v1_01_10s
 from .TAE_v1_01_11 import TAE_v1_01_11
+from .TAE_v1_01_11s import TAE_v1_01_11s
+from .TAE_v1_01_12 import TAE_v1_01_12
+from .TAE_v1_01_12s import TAE_v1_01_12s
 from .TAE_v1_02_1 import TAE_v1_02_1
 from .TAE_v1_03 import TAE_v1_03
 from .TAE_v1_03_1 import TAE_v1_03_1
@@ -42,11 +46,15 @@ __all__ = [
     "TAE_v1_01_4",
     "TAE_v1_01_5",
     "TAE_v1_01_6",
-    "TAE_v1_01_7",
-    "TAE_v1_01_8",
+    "TAE_v1_01_5s",
+    "TAE_v1_01_6s",
     "TAE_v1_01_9",
     "TAE_v1_01_10",
+    "TAE_v1_01_10s",
     "TAE_v1_01_11",
+    "TAE_v1_01_11s",
+    "TAE_v1_01_12",
+    "TAE_v1_01_12s",
     "TAE_v1_02",
     "TAE_v1_02_1",
     "TAE_v1_03",
