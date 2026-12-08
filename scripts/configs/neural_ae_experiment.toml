@@ -12,7 +12,7 @@ pin_memory = true
 drop_last = false
 
 [custom_model]
-target = "v1tovideo.neural_autoencoder.models:TAE_v1_01_6"
+target = "v1tovideo.neural_autoencoder.models:TAE_v1_01_10"
 hidden_dim = 64
 latent_dim = 16
 latent_num_tokens = 32
@@ -23,13 +23,13 @@ trans_dropout = 0.10
 head_dropout = 0.0
 
 [train]
-epochs = 1000
+epochs = 2500
 learning_rate = 1e-4
 #lr_start = 2e-4 #Comment this whole line to use no lr schedule
 weight_decay = 1e-4
 grad_clip_norm = 1.0
 #default device = "cuda:1"
-device = "cuda:1"
+device = "cuda:0"
 compile_model = true
 
 [train.loss]

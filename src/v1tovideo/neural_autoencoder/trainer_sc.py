@@ -526,28 +526,28 @@ def save_high_mae_trial_plots(
                 )
                 target_line, = ax.plot(
                     row_positions, trial_targets[:, neuron_idx, token_idx],
-                    color='black', alpha=1.0, linewidth=2.5, label="Validation target",
+                    color='black', alpha=1.0, linewidth=3.5, label="Validation target",
                 )
                 prediction_line, = ax.plot(
                     row_positions, trial_predictions[:, neuron_idx, token_idx],
-                    color='red', alpha=1.0, linewidth=2.5, label="Validation prediction",
+                    color='red', alpha=1.0, linewidth=3.5, label="Validation prediction",
                 )
                 ax.set_title(
                     f"Token {token_idx}, neuron {neuron_idx}, validation trial {trial_id} (MAE={mae:.4f})",
-                    fontsize=24,
+                    fontsize=28,
                 )
-                ax.set_xlabel("Trial Cycle", fontsize=20)
+                ax.set_xlabel("Trial Cycle", fontsize=24)
                 ax.set_ylabel(
                     "Time" if token_idx == 1 else "Standarized Neural Deconvolved Spike",
-                    fontsize=20,
+                    fontsize=24,
                 )
-                ax.tick_params(axis="both", labelsize=18)
+                ax.tick_params(axis="both", labelsize=22)
                 if token_idx == 2:
                     ax.set_ylim(top=10)
                 legend = ax.legend(
                     handles=[train_target_handle, train_lines[0], target_line, prediction_line],
                     labels=["Train Targets", "Validation Targets", "Validation target", "Validation prediction"],
-                    fontsize=18,
+                    fontsize=22,
                     loc="upper left",
                 )
                 fig.savefig(
@@ -609,20 +609,20 @@ def save_high_mae_trial_plots(
             )
             ax.set_title(
                 f"Token {token_idx}, neuron {neuron_idx}, train trial {trial_id} (MAE={mae:.4f})",
-                fontsize=24,
+                fontsize=28,
             )
-            ax.set_xlabel("Trial Cycle", fontsize=20)
+            ax.set_xlabel("Trial Cycle", fontsize=24)
             ax.set_ylabel(
                 "Time" if token_idx == 1 else "Standarized Neural Deconvolved Spike",
-                fontsize=20,
+                fontsize=24,
             )
-            ax.tick_params(axis="both", labelsize=18)
+            ax.tick_params(axis="both", labelsize=22)
             if token_idx == 2:
                 ax.set_ylim(top=10)
             ax.legend(
                 handles=[green_lines[0], grey_lines[0], target_line, prediction_line],
                 labels=["Train Targets", "Validation Targets", "Train target", "Train prediction"],
-                fontsize=18,
+                fontsize=22,
                 loc="upper left",
             )
             fig.savefig(
