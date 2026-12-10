@@ -45,8 +45,8 @@ from v1tovideo.neural_autoencoder.trainer_sc import (
 )
 
 # Set these two values before running the script.
-RUN_DIR = REPO_ROOT / "outputs" / "neural_autoencoder" / "run_305"
-ADDITIONAL_EPOCHS = 1000
+RUN_DIR = REPO_ROOT / "outputs" / "neural_autoencoder" / "run_317"
+ADDITIONAL_EPOCHS = 1660
 
 LOGGER = logging.getLogger(__name__)
 

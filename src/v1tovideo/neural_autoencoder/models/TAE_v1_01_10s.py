@@ -72,7 +72,7 @@ class TAE_v1_01_10s(nn.Module):
             int(0.125 * self.num_tokens),
         )
 
-        self.latent_token_proj = nn.Sequential(
+        self.to_latent_token_proj = nn.Sequential(
             nn.Linear(self.num_tokens, self.hidden_tokens),
             nn.GELU(),
             nn.Linear(self.hidden_tokens, self.latent_num_tokens),

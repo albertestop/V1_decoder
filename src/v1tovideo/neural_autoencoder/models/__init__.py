@@ -16,6 +16,7 @@ from .TAE_v1_01_6s import TAE_v1_01_6s
 from .TAE_v1_01_9 import TAE_v1_01_9
 from .TAE_v1_01_10 import TAE_v1_01_10
 from .TAE_v1_01_10s import TAE_v1_01_10s
+from .TAE_v1_01_10s_00 import TAE_v1_01_10s_00
 from .TAE_v1_01_11 import TAE_v1_01_11
 from .TAE_v1_01_11s import TAE_v1_01_11s
 from .TAE_v1_01_12 import TAE_v1_01_12
@@ -50,7 +51,7 @@ __all__ = [
     "TAE_v1_01_6s",
     "TAE_v1_01_9",
     "TAE_v1_01_10",
-    "TAE_v1_01_10s",
+    "TAE_v1_01_10s_00",
     "TAE_v1_01_11",
     "TAE_v1_01_11s",
     "TAE_v1_01_12",
